@@ -25,6 +25,11 @@ const API = (() => {
     authRegister: d => req('POST', '/auth/register', d),
     authMe: () => req('GET', '/auth/me'),
     authLogout: () => req('POST', '/auth/logout'),
+    authStatus: () => req('GET', '/auth/status'),
+    getUsers: () => req('GET', '/auth/users'),
+    createUser: d => req('POST', '/auth/register', d),
+    resetUserPw: (u, password) => req('POST', `/auth/users/${encodeURIComponent(u)}/password`, { password }),
+    delUser: u => req('DELETE', `/auth/users/${encodeURIComponent(u)}`),
     authAccount: d => req('POST', '/auth/account', d),
 
     // Anggaran

@@ -3,6 +3,7 @@ const express = require('express')
 const cors = require('cors')
 const path = require('path')
 const { read } = require('./src/db')
+const { sesiMasihBerlaku } = require('./src/routes/auth')
 
 const app = express()
 const PORT = process.env.PORT || 3000
@@ -18,14 +19,15 @@ function authFromToken(req) {
   const token = (req.headers.authorization || '').replace('Bearer ', '').trim()
   if (!token) return null
   const s = read('sessions').find(x => x.token === token)
-  if (!s) return null
+  if (!s || !sesiMasihBerlaku(s)) return null // sesi kedaluwarsa: wajib login ulang
   const u = read('users').find(x => x.username === s.username)
   return u ? { username: u.username, nama: u.nama } : null
 }
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api/')) return next()
   req.authUser = authFromToken(req)
-  if (req.path === '/api/auth/login' || req.path === '/api/auth/register' || req.path === '/api/version') return next()
+  // register tetap lewat di sini, tetapi route-nya hanya mengizinkan akun pertama atau admin
+  if (['/api/auth/login', '/api/auth/register', '/api/auth/status', '/api/version'].includes(req.path)) return next()
   if (!req.authUser) return res.status(401).json({ error: 'Silakan login dulu' })
   next()
 })
@@ -35,8 +37,8 @@ app.get('/api/version', (req, res) => {
   let ppt = false
   try { require.resolve('pptxgenjs'); ppt = true } catch (_) {}
   res.json({
-    build: '2026-10-06',
-    fitur: { laporan_ppt: ppt, serah_terima_antar_ruangan: true },
+    build: '2026-11-28',
+    fitur: { laporan_ppt: ppt, serah_terima_antar_ruangan: true, pendaftaran_tertutup: true, sesi_kedaluwarsa_hari: +process.env.SESSION_HARI || 14 },
     server_start: new Date(Date.now() - Math.round(process.uptime() * 1000)).toISOString()
   })
 })

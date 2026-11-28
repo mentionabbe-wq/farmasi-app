@@ -19,7 +19,7 @@
       <div class="form-group" style="margin-bottom:10px"><label>Username</label><input type="text" id="login-user" autocomplete="username"></div>
       <div class="form-group" style="margin-bottom:14px"><label>Password</label><input type="password" id="login-pass" autocomplete="current-password"></div>
       <button class="btn primary full-w" id="login-btn"><i class="ti ti-login"></i>Masuk</button>
-      <div style="text-align:center;font-size:12px;margin-top:12px;color:var(--tx2)">Belum punya akun? <a href="#" id="show-register" style="color:var(--green);font-weight:500">Daftar di sini</a></div>
+      <div style="text-align:center;font-size:12px;margin-top:12px;color:var(--tx2)">Belum punya akun? <span id="info-minta-akun">Minta admin farmasi membuatkan akun.</span><a href="#" id="show-register" style="display:none;color:var(--green);font-weight:500">Buat akun admin pertama</a></div>
     </div>
     <div id="auth-register" style="display:none">
       <div class="form-group" style="margin-bottom:10px"><label>Nama Lengkap</label><input type="text" id="reg-nama"></div>
@@ -770,6 +770,16 @@
     <div class="form-group" style="margin-bottom:10px"><label>Nama Lengkap</label><input type="text" id="acc-nama" placeholder="Nama Anda"></div>
     <div class="form-group" style="margin-bottom:12px"><label>Password Baru (kosongkan jika tidak ganti)</label><input type="password" id="acc-pass" autocomplete="new-password" placeholder="••••••"></div>
     <button class="btn primary" id="account-save-btn"><i class="ti ti-user-check"></i>Simpan Akun</button>
+    <div id="admin-akun" style="display:none">
+      <div class="divider"></div>
+      <div class="form-section-label">Kelola Akun Pengguna (Admin)</div>
+      <div style="font-size:12px;color:var(--tx2);margin-bottom:8px">Pendaftaran umum ditutup. Akun baru hanya bisa dibuat di sini. Hapus akun yang tidak dikenal.</div>
+      <div id="admin-user-list" class="table-scroll" style="margin-bottom:12px"></div>
+      <div class="form-group" style="margin-bottom:8px"><label>Nama Lengkap</label><input type="text" id="new-user-nama"></div>
+      <div class="form-group" style="margin-bottom:8px"><label>Username</label><input type="text" id="new-user-username" autocomplete="off"></div>
+      <div class="form-group" style="margin-bottom:12px"><label>Password (min. 6 karakter)</label><input type="password" id="new-user-pass" autocomplete="new-password"></div>
+      <button class="btn primary" id="new-user-btn"><i class="ti ti-user-plus"></i>Buat Akun</button>
+    </div>
   </div>
 </div>
 

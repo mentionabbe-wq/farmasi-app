@@ -1810,7 +1810,45 @@ qs('btn-settings').addEventListener('click', async () => {
   qs('settings-rs-name').value = s.rs_name || ''
   qs('acc-nama').value = _currentUser?.nama || ''
   qs('acc-pass').value = ''
+  qs('admin-akun').style.display = _currentUser?.admin ? '' : 'none'
+  if (_currentUser?.admin) muatDaftarAkun()
   qs('modal-settings').classList.add('open')
+})
+
+/* ── KELOLA AKUN (admin) ── */
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+async function muatDaftarAkun() {
+  const box = qs('admin-user-list')
+  try {
+    const users = await API.getUsers()
+    box.innerHTML = `<table><thead><tr><th>Nama</th><th>Username</th><th>Dibuat</th><th>Sesi</th><th></th></tr></thead><tbody>${users.map(u => `
+      <tr><td>${escH(u.nama)}${u.admin ? ' <b>(admin)</b>' : ''}</td><td>${escH(u.username)}</td>
+      <td>${u.created_at ? escH(u.created_at.slice(0, 10)) : '-'}${u.dibuat_oleh ? `<br><small>oleh ${escH(u.dibuat_oleh)}</small>` : ''}</td><td>${u.sesi_aktif}</td>
+      <td style="white-space:nowrap">${u.username === _currentUser.username ? '<small>akun Anda</small>' : `
+        <button class="btn" data-reset="${escH(u.username)}" title="Ganti password"><i class="ti ti-key"></i></button>
+        <button class="btn" data-hapus="${escH(u.username)}" title="Hapus akun"><i class="ti ti-trash"></i></button>`}</td></tr>`).join('')}</tbody></table>`
+  } catch (e) { box.innerHTML = `<div class="empty">${escH(e.message)}</div>` }
+}
+qs('admin-user-list').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.hapus) {
+    if (!confirm2(`Hapus akun "${b.dataset.hapus}"? Akun ini tidak bisa login lagi.`)) return
+    try { await API.delUser(b.dataset.hapus); toast('Akun dihapus'); muatDaftarAkun() } catch (err) { toast(err.message, 'error') }
+  }
+  if (b.dataset.reset) {
+    const pw = window.prompt(`Password baru untuk "${b.dataset.reset}" (min. 6 karakter):`)
+    if (!pw) return
+    try { await API.resetUserPw(b.dataset.reset, pw); toast('Password diganti, pengguna harus login ulang') } catch (err) { toast(err.message, 'error') }
+  }
+})
+qs('new-user-btn').addEventListener('click', async () => {
+  const nama = qs('new-user-nama').value.trim(), username = qs('new-user-username').value.trim(), password = qs('new-user-pass').value
+  if (!username || !password) { toast('Username & password wajib diisi', 'error'); return }
+  try {
+    await API.createUser({ nama, username, password })
+    ;['new-user-nama', 'new-user-username', 'new-user-pass'].forEach(id => qs(id).value = '')
+    toast(`Akun ${username} dibuat`); muatDaftarAkun()
+  } catch (e) { toast(e.message, 'error') }
 })
 
 qs('account-save-btn').addEventListener('click', async () => {
@@ -2255,6 +2293,12 @@ async function boot() {
   }
   localStorage.removeItem('token')
   showAuth()
+  // tautan pendaftaran hanya muncul saat aplikasi belum punya akun sama sekali
+  try {
+    const st = await API.authStatus()
+    qs('show-register').style.display = st.perluSetup ? '' : 'none'
+    qs('info-minta-akun').style.display = st.perluSetup ? 'none' : ''
+  } catch {}
 }
 
 qs('show-register').addEventListener('click', e => { e.preventDefault(); qs('auth-login').style.display = 'none'; qs('auth-register').style.display = ''; qs('auth-title').textContent = 'Daftar akun baru' })
