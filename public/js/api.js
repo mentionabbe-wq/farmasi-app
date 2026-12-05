@@ -124,6 +124,8 @@ const API = (() => {
     saveMutasi: d => req('POST', '/mutasi', d),
     updateMutasi: (id, d) => req('PUT', `/mutasi/${id}`, d),
     delMutasi: id => req('DELETE', `/mutasi/${id}`),
+    getNamaBarangMutasi: () => req('GET', '/mutasi/nama-barang'),
+    importItemsMutasi: fd => req('POST', '/mutasi/import-items', fd, true),
 
     // Penjualan
     getPenjualan: (p = {}) => req('GET', '/penjualan?' + new URLSearchParams(p)),

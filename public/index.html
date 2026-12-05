@@ -51,7 +51,7 @@
     <button class="nav-btn" data-page="po"><i class="ti ti-file-invoice"></i>Pembelian</button>
     <button class="nav-btn" data-page="pinjaman"><i class="ti ti-arrows-exchange"></i>Pinjaman</button>
     <button class="nav-btn" data-page="mutasi"><i class="ti ti-transfer"></i>Mutasi</button>
-    <button class="nav-btn" data-page="penjualan"><i class="ti ti-cash"></i>Penjualan</button>
+    <button class="nav-btn" data-page="penjualan"><i class="ti ti-stethoscope"></i>Pelayanan</button>
     <button class="nav-btn" data-page="bpjs"><i class="ti ti-shield-check"></i>BPJS</button>
     <button class="nav-btn" data-page="arsip"><i class="ti ti-archive"></i>Arsip</button>
     <button class="nav-btn" data-page="stokopname"><i class="ti ti-clipboard-list"></i>Stok Opname</button>
@@ -345,6 +345,7 @@
           </div>
         </div>
         <div class="form-group" style="margin-bottom:12px"><label>Keterangan</label><textarea id="mut-ket" placeholder="Catatan..."></textarea></div>
+        <div id="mut-rinci"></div>
         <button class="btn primary" id="mut-save-btn"><i class="ti ti-device-floppy"></i>Simpan Mutasi</button>
       </div>
       <div class="card">
@@ -407,7 +408,7 @@
     <!-- PENJUALAN -->
     <section class="page" id="page-penjualan">
       <div class="card potab-bar" style="padding:8px">
-        <button class="btn sm primary" data-pjtab="jual"><i class="ti ti-cash"></i>Penjualan</button>
+        <button class="btn sm primary" data-pjtab="jual"><i class="ti ti-cash"></i>Penjualan &amp; Obat Keluar</button>
         <button class="btn sm" data-pjtab="hutang"><i class="ti ti-receipt"></i>Obat Dihutangkan</button>
         <button class="btn sm" data-pjtab="belum"><i class="ti ti-clock-pause"></i>Obat Belum Diambil</button>
       </div>
@@ -415,7 +416,7 @@
       <div class="cards-row" id="pj-summary-cards"></div>
       <div class="card">
         <div class="section-title">
-          Input Penjualan Harian
+          Input Pelayanan per Shift
           <button class="btn sm" id="btn-kelola-kategori"><i class="ti ti-settings-2"></i>Kelola Kategori</button>
         </div>
         <div class="form-row triple">
@@ -430,13 +431,14 @@
         <div class="form-section-label">Jumlah Resep &amp; Nominal per Kategori</div>
         <div id="pj-kat-inputs"></div>
         <div class="divider"></div>
+        <div id="pj-rinci"></div>
         <div class="pj-preview-row"><span style="color:var(--tx2)">Total Resep</span><span id="pj-total-resep-preview" style="font-weight:500">0 resep</span></div>
         <div class="pj-preview-row"><span style="color:var(--tx2)">Total Nominal</span><span id="pj-total-nominal-preview" class="text-green">Rp 0</span></div>
-        <button class="btn primary" id="pj-save-btn" style="margin-top:12px"><i class="ti ti-device-floppy"></i>Simpan Penjualan</button>
+        <button class="btn primary" id="pj-save-btn" style="margin-top:12px"><i class="ti ti-device-floppy"></i>Simpan Pelayanan</button>
       </div>
       <div class="card">
         <div class="section-title">
-          Riwayat Penjualan
+          Riwayat Pelayanan
           <span class="export-group">
             <input type="date" class="input-sm" data-dari title="Dari tanggal (untuk export)">
             <input type="date" class="input-sm" data-sampai title="Sampai tanggal (untuk export)">

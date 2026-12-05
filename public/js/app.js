@@ -1116,6 +1116,85 @@ document.addEventListener('click', async e => {
 
 /* ── MUTASI ── */
 let _mutData = []
+/* rincian obat keluar per item — komponen bersama Mutasi & Pelayanan */
+let _namaBarang = new Map()
+document.head.insertAdjacentHTML('beforeend', '<style>.rinci-grid{display:grid;grid-template-columns:3fr 1fr 1fr 1.3fr auto;gap:6px;align-items:end}@media(max-width:640px){.rinci-grid{grid-template-columns:1fr 1fr}.rinci-grid>:first-child{grid-column:1/-1}}</style>')
+async function loadNamaBarangKeluar() {
+  try {
+    const list = await API.getNamaBarangMutasi()
+    _namaBarang = new Map(list.map(b => [b.nama.trim().toUpperCase(), b]))
+    const opsi = list.map(b => `<option value="${escH(b.nama)}">`).join('')
+    document.querySelectorAll('.dl-barang-keluar').forEach(dl => { dl.innerHTML = opsi })
+  } catch {}
+}
+function buatRincianObat(p, { judul, keterangan, onPakai } = {}) {
+  const wadah = qs(p + '-rinci'), R = { items: [] }
+  wadah.innerHTML = `<div style="border:1px dashed var(--bd,#ccc);border-radius:8px;padding:10px;margin-bottom:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+      <div style="font-weight:600;font-size:13px"><i class="ti ti-pill"></i> ${judul} <span style="font-weight:400;color:var(--tx3)">— ${keterangan}</span></div>
+      <span style="display:flex;gap:6px">
+        <a class="btn sm" href="contoh-import-mutasi.csv" download><i class="ti ti-download"></i>Contoh</a>
+        <label class="btn sm" style="margin:0;cursor:pointer"><i class="ti ti-file-import"></i>Impor Excel<input type="file" id="${p}-item-file" accept=".xlsx,.xls,.csv" hidden></label>
+      </span>
+    </div>
+    <div class="rinci-grid">
+      <div class="form-group" style="margin:0"><label>Nama obat / BMHP</label><input type="text" id="${p}-item-barang" list="${p}-barang-list" placeholder="Ketik nama..." autocomplete="off"><datalist id="${p}-barang-list" class="dl-barang-keluar"></datalist></div>
+      <div class="form-group" style="margin:0"><label>Jumlah</label><input type="number" id="${p}-item-jml" min="0" step="any"></div>
+      <div class="form-group" style="margin:0"><label>Satuan</label><input type="text" id="${p}-item-sat" placeholder="tab/box"></div>
+      <div class="form-group" style="margin:0"><label>Harga satuan</label><input type="number" id="${p}-item-hrg" min="0" step="any"></div>
+      <button class="btn sm primary" type="button" id="${p}-item-add"><i class="ti ti-plus"></i>Tambah</button>
+    </div>
+    <div id="${p}-item-list" style="margin-top:8px"></div></div>`
+  const el = id => qs(`${p}-item-${id}`)
+  R.total = () => Math.round(R.items.reduce((s, it) => s + it.jumlah * (it.harga || 0), 0))
+  R.payload = () => R.items.map(({ dikenal, ...it }) => it)
+  R.render = () => {
+    const list = el('list')
+    if (!R.items.length) { list.innerHTML = '<div style="font-size:12px;color:var(--tx3)">Belum ada rincian. Laporan sirkulasi per obat membutuhkan rincian ini.</div>'; return }
+    list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>#</th><th>Nama</th><th style="text-align:right">Jumlah</th><th>Satuan</th><th style="text-align:right">Harga</th><th style="text-align:right">Nilai</th><th></th></tr></thead><tbody>${
+      R.items.map((it, i) => `<tr><td>${i + 1}</td><td>${escH(it.barang)}${it.dikenal === false ? ' <span title="Nama tidak ditemukan di data penerimaan" style="color:#c0392b">⚠</span>' : ''}</td><td style="text-align:right">${fmtN(it.jumlah)}</td><td>${escH(it.satuan || '')}</td><td style="text-align:right">${fmtN(it.harga)}</td><td style="text-align:right">${fmtN(it.jumlah * (it.harga || 0))}</td><td><button class="btn sm danger" type="button" data-item-del="${i}"><i class="ti ti-x"></i></button></td></tr>`).join('')
+    }</tbody></table></div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font-size:12px">${R.items.length} obat · <b>${fmt(R.total())}</b>
+      ${onPakai ? '<button class="btn sm" type="button" data-item-pakai>Pakai sebagai nominal</button>' : ''}
+      <button class="btn sm" type="button" data-item-clear>Kosongkan</button></div>`
+  }
+  R.set = arr => { R.items = (arr || []).map(it => ({ ...it })); R.render() }
+  el('barang').addEventListener('change', () => {
+    const b = _namaBarang.get(el('barang').value.trim().toUpperCase())
+    if (b && b.harga && !el('hrg').value) el('hrg').value = b.harga
+  })
+  const tambah = () => {
+    const barang = el('barang').value.trim(), jumlah = +el('jml').value
+    if (!barang || !(jumlah > 0)) { toast('Isi nama obat dan jumlah', 'error'); return }
+    const b = _namaBarang.get(barang.toUpperCase()), hrgIn = el('hrg').value
+    R.items.push({ barang: b ? b.nama : barang, jumlah, satuan: el('sat').value.trim(), harga: hrgIn !== '' ? +hrgIn : (b ? b.harga : 0), dikenal: !!b })
+    ;['barang', 'jml', 'sat', 'hrg'].forEach(k => el(k).value = '')
+    R.render(); el('barang').focus()
+  }
+  el('add').addEventListener('click', tambah)
+  ;['jml', 'sat', 'hrg'].forEach(k => el(k).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tambah() } }))
+  el('list').addEventListener('click', e => {
+    const del = e.target.closest('[data-item-del]')
+    if (del) { R.items.splice(+del.dataset.itemDel, 1); R.render() }
+    else if (e.target.closest('[data-item-pakai]')) onPakai(R.total())
+    else if (e.target.closest('[data-item-clear]')) { if (confirm2('Kosongkan semua rincian obat?')) R.set([]) }
+  })
+  el('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''
+    if (!f) return
+    const fd = new FormData(); fd.append('file', f)
+    showLoading(true)
+    try {
+      const r = await API.importItemsMutasi(fd)
+      R.items = R.items.concat(r.items); R.render()
+      toast(`${r.items.length} obat diimpor${r.tidakDikenal ? ` · ${r.tidakDikenal} nama tidak dikenal (⚠)` : ''}`)
+    } catch (err) { toast(err.message, 'error') } finally { showLoading(false) }
+  })
+  R.render()
+  return R
+}
+const RO_MUT = buatRincianObat('mut', { judul: 'Rincian obat keluar (per item)', keterangan: 'untuk distribusi ke ruangan (ICU, lab, CSSD, dll.)', onPakai: t => { qs('mut-jml').value = t } })
+const RO_PJ = buatRincianObat('pj', { judul: 'Obat yang keluar (per item)', keterangan: 'pelayanan resep pasien shift ini; dipakai untuk laporan sirkulasi obat' })
 async function loadMutasi() {
   const [tujuan, mutasi] = await Promise.all([API.getTujuan(), API.getMutasi()])
   STATE.tujuan = tujuan
@@ -1123,6 +1202,7 @@ async function loadMutasi() {
   buildMutasiTabs(tujuan, mutasi)
   renderMutasiSelect(tujuan)
   await loadPetugasSelects()
+  loadNamaBarangKeluar()
   if (!_editMut && _currentUser?.nama) qs('mut-petugas').value = _currentUser.nama
   // Tab Permintaan
   qs('muttab-mutasi').style.display = ''
@@ -1317,7 +1397,7 @@ function buildMutasiTabs(tujuan, mutasi) {
     const total = items.reduce((s, d) => s + (d.total || 0), 0)
     const rows = items.length ? items.map(d => `<tr>
       <td style="font-size:12px">${d.tgl}${d.dibuat_oleh ? `<div style="color:var(--tx3)">oleh ${d.dibuat_oleh}</div>` : ''}</td><td style="font-size:12px">${d.no||'-'}</td>
-      <td style="text-align:right;font-weight:600">${fmt(d.jml)}</td>
+      <td style="text-align:right;font-weight:600">${fmt(d.jml)}${(d.items || []).length ? `<div style="font-size:11px;font-weight:400;color:var(--tx3)">${d.items.length} obat</div>` : ''}</td>
       <td style="font-size:12px">${d.petugas||'-'}</td>
       <td style="font-size:11px;color:var(--tx2);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.ket||'-'}</td>
       <td><button class="btn sm" data-id="${d.id}" data-action="edit-mut"><i class="ti ti-pencil"></i></button> <button class="btn sm danger" data-id="${d.id}" data-action="del-mut"><i class="ti ti-trash"></i></button></td></tr>`).join('')
@@ -1338,13 +1418,14 @@ function buildMutasiTabs(tujuan, mutasi) {
 
 qs('mut-save-btn').addEventListener('click', async () => {
   const jml = qs('mut-jml').value, tujuan = qs('mut-tujuan-select').value
-  if (!jml || !tujuan) { toast('Jumlah dan tujuan wajib diisi', 'error'); return }
+  if ((!jml && !RO_MUT.items.length) || !tujuan) { toast('Isi tujuan dan nominal atau rincian obat', 'error'); return }
   showLoading(true)
   try {
-    const payload = { tgl: qs('mut-tgl').value||today(), no: qs('mut-no').value, tujuan, jml: +jml, petugas: qs('mut-petugas').value, ket: qs('mut-ket').value }
+    const payload = { tgl: qs('mut-tgl').value||today(), no: qs('mut-no').value, tujuan, jml: jml ? +jml : '', petugas: qs('mut-petugas').value, ket: qs('mut-ket').value, items: RO_MUT.payload() }
     if (_editMut) { await API.updateMutasi(_editMut, payload); _editMut = null; qs('mut-save-btn').innerHTML = '<i class="ti ti-device-floppy"></i>Simpan Mutasi' }
     else { await API.saveMutasi(payload) }
     ;['mut-tgl','mut-no','mut-jml','mut-petugas','mut-ket'].forEach(id => qs(id).value = '')
+    RO_MUT.set([])
     const [t, m] = await Promise.all([API.getTujuan(), API.getMutasi()])
     buildMutasiTabs(t, m); renderMutasiSelect(t)
     const pNama = (payload.petugas || '').trim()
@@ -1362,6 +1443,7 @@ document.addEventListener('click', e => {
   qs('mut-jml').value = d.jml || ''
   qs('mut-petugas').value = d.petugas || ''
   qs('mut-ket').value = d.ket || ''
+  RO_MUT.set(d.items || [])
   _editMut = d.id
   qs('mut-save-btn').innerHTML = '<i class="ti ti-pencil"></i>Update Mutasi'
   qs('mut-tgl').scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -1534,6 +1616,7 @@ async function loadPenjualan() {
   await renderPjSummary()
   await renderPenjualanTable()
   await loadBarangSelects()
+  loadNamaBarangKeluar()
   await renderHutangObat()
   await renderObatBelum()
   // default ke tab Penjualan
@@ -1672,14 +1755,14 @@ qs('pj-save-btn').addEventListener('click', async () => {
     detail[k.id] = { resep: r, nominal: n, label: k.label }
     totalResep += r; totalNominal += n
   })
-  if (!totalResep && !totalNominal) { toast('Isi minimal satu kategori', 'error'); return }
+  if (!totalResep && !totalNominal && !RO_PJ.items.length) { toast('Isi minimal satu kategori atau obat yang keluar', 'error'); return }
   showLoading(true)
   try {
-    await API.savePenjualan({ tgl: qs('pj-tgl').value || today(), tujuan: qs('pj-tujuan-select').value, shift: qs('pj-shift').value, detail, total_resep: totalResep, total_nominal: totalNominal })
+    await API.savePenjualan({ tgl: qs('pj-tgl').value || today(), tujuan: qs('pj-tujuan-select').value, shift: qs('pj-shift').value, detail, total_resep: totalResep, total_nominal: totalNominal, items: RO_PJ.payload() })
     kats.forEach(k => { const ri = qs('pj-resep-' + k.id), ni = qs('pj-nominal-' + k.id); if (ri) ri.value = ''; if (ni) ni.value = '' })
-    qs('pj-shift').value = ''; calcPjPreview()
+    qs('pj-shift').value = ''; calcPjPreview(); RO_PJ.set([])
     await renderPjSummary(); await renderPenjualanTable()
-    toast('Penjualan disimpan')
+    toast('Pelayanan disimpan')
   } catch (e) { toast(e.message, 'error') } finally { showLoading(false) }
 })
 
@@ -1736,7 +1819,7 @@ function renderPjTableHTML(items, kats) {
     const bar = d.total_resep > 0 ? `<div class="pj-mini-bar">${kats.map((k, i) => { const pct = Math.round(((d.detail||{})[k.id]?.resep || 0) / d.total_resep * 100); return `<div style="width:${pct}%;background:${KAT_HEX[i%KAT_HEX.length]};min-width:${pct>0?'2px':'0'}"></div>` }).join('')}</div>` : ''
     return `<tr><td>${d.tgl}</td><td style="font-size:12px;color:var(--tx2)">${d.shift||'-'}</td>
       <td style="text-align:right">${fmtN(d.total_resep)}${bar}</td>
-      <td style="text-align:right;font-weight:600;color:var(--green)">${fmt(d.total_nominal)}</td>
+      <td style="text-align:right;font-weight:600;color:var(--green)">${fmt(d.total_nominal)}${(d.items || []).length ? `<div style="font-size:11px;font-weight:400;color:var(--tx3)" title="${escH(d.items.map(it => it.barang + ' ' + it.jumlah).join(', '))}">${d.items.length} obat</div>` : ''}</td>
       ${katCells}
       <td><button class="btn sm danger" data-id="${d.id}" data-action="del-pj"><i class="ti ti-trash"></i></button></td></tr>`
   }).join('')

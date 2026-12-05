@@ -1,5 +1,6 @@
 const router = require('express').Router()
 const { read, write } = require('../db')
+const { bersihkanItems } = require('../barangkeluar')
 
 router.get('/', (req, res) => {
   const { dari, sampai, bulan, tujuan } = req.query
@@ -18,7 +19,10 @@ router.post('/', (req, res) => {
   if (!tgl) return res.status(400).json({ error: 'tgl wajib diisi' })
   const totalResep   = total_resep   !== undefined ? +total_resep   : Object.values(detail).reduce((s, k) => s + (+k.resep   || 0), 0)
   const totalNominal = total_nominal !== undefined ? +total_nominal : Object.values(detail).reduce((s, k) => s + (+k.nominal || 0), 0)
-  const item = { id: Date.now(), dibuat_oleh: (req.authUser && req.authUser.nama) || '', tgl, shift, tujuan, detail, total_resep: totalResep, total_nominal: totalNominal, ket, created_at: new Date().toISOString() }
+  // obat yang keluar pada pelayanan ini (per item), harga bawaan dari penerimaan terakhir
+  const items = Array.isArray(req.body.items) ? bersihkanItems(req.body.items).map(({ dikenal, ...it }) => it) : []
+  if (!totalResep && !totalNominal && !items.length) return res.status(400).json({ error: 'isi jumlah resep/nominal atau obat yang keluar' })
+  const item = { id: Date.now(), dibuat_oleh: (req.authUser && req.authUser.nama) || '', tgl, shift, tujuan, detail, total_resep: totalResep, total_nominal: totalNominal, ket, ...(items.length ? { items } : {}), created_at: new Date().toISOString() }
   const data = read('penjualan')
   data.push(item)
   write('penjualan', data)
@@ -36,14 +40,18 @@ router.get('/excel', (req, res) => {
   const kats = read('kategori_pj').sort((a, b) => (a.urutan || 0) - (b.urutan || 0))
   const { dari, sampai } = req.query
   const data = read('penjualan').filter(d => (!dari || d.tgl >= dari) && (!sampai || d.tgl <= sampai)).sort((a, b) => b.tgl.localeCompare(a.tgl) || b.id - a.id)
-  const header = ['Tanggal', 'Shift', 'Farmasi', 'Total Resep', 'Total Nominal', ...kats.flatMap(k => [k.label + ' Resep', k.label + ' Nominal']), 'Dibuat Oleh']
+  const header = ['Tanggal', 'Shift', 'Farmasi', 'Total Resep', 'Total Nominal', ...kats.flatMap(k => [k.label + ' Resep', k.label + ' Nominal']), 'Jumlah Item Obat', 'Dibuat Oleh']
   const rows = data.map(d => [
     d.tgl, d.shift || '', tujuanMap[d.tujuan] || d.tujuan || '', d.total_resep || 0, d.total_nominal || 0,
     ...kats.flatMap(k => [(d.detail || {})[k.id]?.resep || 0, (d.detail || {})[k.id]?.nominal || 0]),
-    d.dibuat_oleh || ''
+    (d.items || []).length, d.dibuat_oleh || ''
   ])
-  const cols = [{ wch: 12 }, { wch: 10 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, ...kats.flatMap(() => [{ wch: 12 }, { wch: 16 }]), { wch: 16 }]
-  sendSheet(res, 'Penjualan.xlsx', [{ name: 'Penjualan', header, rows, cols }])
+  const cols = [{ wch: 12 }, { wch: 10 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, ...kats.flatMap(() => [{ wch: 12 }, { wch: 16 }]), { wch: 12 }, { wch: 16 }]
+  const rinci = data.flatMap(d => (d.items || []).map(it => [d.tgl, d.shift || '', tujuanMap[d.tujuan] || d.tujuan || '', it.barang, it.jumlah, it.satuan || '', it.harga || 0, Math.round(it.jumlah * (it.harga || 0))]))
+  sendSheet(res, 'Pelayanan.xlsx', [
+    { name: 'Penjualan', header, rows, cols },
+    { name: 'Obat Keluar', header: ['Tanggal', 'Shift', 'Farmasi', 'Nama Barang', 'Jumlah', 'Satuan', 'Harga', 'Nilai'], rows: rinci, cols: [{ wch: 12 }, { wch: 10 }, { wch: 20 }, { wch: 44 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }] },
+  ])
 })
 
 module.exports = router

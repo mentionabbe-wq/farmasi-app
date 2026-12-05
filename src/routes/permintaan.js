@@ -1,6 +1,7 @@
 const router = require('express').Router()
 const { read, write } = require('../db')
 const XLSX = require('xlsx')
+const { bersihkanItems, nilaiItems } = require('../barangkeluar')
 
 const STATUS = ['penuh', 'sebagian', 'tidak']
 const STATUS_TEKS = { penuh: 'Terpenuhi', sebagian: 'Dipenuhi sebagian', tidak: 'Tidak terpenuhi' }
@@ -42,8 +43,11 @@ function syncMutasi(rec) {
     .join('; ')
   const ket = `[Serah terima ${rec.no || '-'}] ${labelRuangan(rec.dari)} → ${labelRuangan(rec.tujuan)}. `
     + `${STATUS_TEKS[rec.status_pemenuhan]}. ${rincian}${rec.ket ? ` — ${rec.ket}` : ''}`
+  // rincian obat keluar per item (jumlah yang benar-benar diserahkan, harga dari penerimaan terakhir)
+  const items = bersihkanItems((rec.items || []).map(it => ({ barang: it.barang, jumlah: it.jumlah_penuhi, satuan: it.satuan })))
+    .map(({ dikenal, ...it }) => it)
   const isi = {
-    tgl: rec.tgl, no: rec.no || '', tujuan: rec.tujuan, jml: toNum(rec.nilai),
+    tgl: rec.tgl, no: rec.no || '', tujuan: rec.tujuan, jml: toNum(rec.nilai) || nilaiItems(items), items,
     petugas: rec.diserahkan_oleh || '', ket,
     dari_permintaan: rec.id, dibuat_oleh: rec.dibuat_oleh || ''
   }
