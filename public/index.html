@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Catatan Harian Farmasi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261006">
+  <link rel="stylesheet" href="css/style.css?v=20261207">
 </head>
 <body>
 
@@ -143,12 +143,19 @@
               <datalist id="po-supplier-list"></datalist>
             </div>
           </div>
-          <div class="form-row">
+          <div class="form-row triple">
             <div class="form-group"><label>Nominal yang di-PO-kan (Rp)</label><input type="number" id="po-nominal" placeholder="0" min="0"></div>
             <div class="form-group">
               <label style="display:flex;align-items:center;justify-content:space-between">Principle / Pabrik<button class="btn sm" id="btn-kelola-principle-po" type="button"><i class="ti ti-settings-2"></i>Kelola</button></label>
               <input type="text" id="po-principle" list="po-principle-list" placeholder="Pilih atau ketik principle..." autocomplete="off">
               <datalist id="po-principle-list"></datalist>
+            </div>
+            <div class="form-group"><label>Keterangan PO</label>
+              <select id="po-jenis">
+                <option value="baru">PO Baru</option>
+                <option value="ulang">PO Ulang</option>
+                <option value="alih">Alih Distributor</option>
+              </select>
             </div>
           </div>
           <button class="btn primary" id="po-save-btn"><i class="ti ti-device-floppy"></i>Simpan Rencana</button>
@@ -170,7 +177,7 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Tanggal</th><th>Distributor / Supplier</th><th style="text-align:right">Nominal PO</th><th>Principle / Pabrik</th><th></th></tr></thead>
+            <table><thead><tr><th>Tanggal</th><th>Distributor / Supplier</th><th style="text-align:right">Nominal PO</th><th>Principle / Pabrik</th><th>Keterangan</th><th></th></tr></thead>
             <tbody id="po-tbody"></tbody>
             <tfoot id="po-tfoot"></tfoot></table>
           </div>
@@ -891,8 +898,8 @@
 <div id="toast"></div>
 <div id="loading-overlay"><div class="spinner"></div></div>
 
-<script src="js/api.js?v=20261006"></script>
-<script src="js/app.js?v=20261006"></script>
+<script src="js/api.js?v=20261207"></script>
+<script src="js/app.js?v=20261207"></script>
 
 </body>
 </html>

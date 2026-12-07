@@ -762,6 +762,9 @@ async function loadPO() {
   renderPOTable(_poData)
 }
 
+const PO_JENIS_TEKS = { baru: 'PO Baru', ulang: 'PO Ulang', alih: 'Alih Distributor' }
+const PO_JENIS_BADGE = { baru: 'green', ulang: 'blue', alih: 'amber' }
+
 function renderPOTable(data) {
   const tbody = qs('po-tbody'), tfoot = qs('po-tfoot')
   const filterSup = qs('po-filter-supplier').value.trim().toLowerCase()
@@ -778,24 +781,26 @@ function renderPOTable(data) {
     return b.tgl.localeCompare(a.tgl)
   })
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="5"><div class="empty"><i class="ti ti-file-invoice"></i>${filterSup ? 'Tidak ada pembelian dari distributor ini' : 'Belum ada data pembelian'}</div></td></tr>`
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><i class="ti ti-file-invoice"></i>${filterSup ? 'Tidak ada pembelian dari distributor ini' : 'Belum ada data pembelian'}</div></td></tr>`
     tfoot.innerHTML = ''
     return
   }
   let total = 0
   tbody.innerHTML = rows.map(d => {
     total += d.nominal || 0
+    const jns = d.jenis ? `<span class="badge ${PO_JENIS_BADGE[d.jenis] || 'gray'}">${PO_JENIS_TEKS[d.jenis] || d.jenis}</span>` : '<span style="color:var(--tx3)">-</span>'
     return `<tr>
       <td>${d.tgl}${d.dibuat_oleh ? `<div style="font-size:11px;color:var(--tx3)">oleh ${d.dibuat_oleh}</div>` : ''}</td>
       <td>${d.supplier||'-'}</td>
       <td style="text-align:right;font-weight:600">${fmt(d.nominal)}</td>
       <td style="font-size:12px;color:var(--tx2)">${d.principle||'-'}</td>
+      <td>${jns}</td>
       <td><button class="btn sm" data-id="${d.id}" data-action="edit-po"><i class="ti ti-pencil"></i></button> <button class="btn sm danger" data-id="${d.id}" data-action="del-po"><i class="ti ti-trash"></i></button></td></tr>`
   }).join('')
   tfoot.innerHTML = `<tr style="font-weight:700;border-top:2px solid var(--bd)">
     <td colspan="2">Total (${rows.length} PO)</td>
     <td style="text-align:right">${fmt(total)}</td>
-    <td colspan="2"></td></tr>`
+    <td colspan="3"></td></tr>`
 }
 
 qs('po-filter-supplier').addEventListener('input', () => renderPOTable(_poData))
@@ -812,11 +817,12 @@ qs('po-save-btn').addEventListener('click', async () => {
   if (!nominal) { toast('Nominal PO wajib diisi', 'error'); return }
   showLoading(true)
   try {
-    const payload = { tgl: qs('po-tgl').value || today(), supplier, nominal: +nominal, principle: qs('po-principle').value }
+    const payload = { tgl: qs('po-tgl').value || today(), supplier, nominal: +nominal, principle: qs('po-principle').value, jenis: qs('po-jenis').value }
     if (_editPO) { await API.updatePO(_editPO, payload); _editPO = null; qs('po-save-btn').innerHTML = '<i class="ti ti-device-floppy"></i>Simpan Rencana' }
     else { await API.savePO(payload) }
     ;['po-nominal','po-principle'].forEach(id => qs(id).value = '')
     qs('po-supplier').value = ''
+    qs('po-jenis').value = 'baru'
     _poData = await API.getPO(); renderPOTable(_poData)
     toast('Tersimpan')
   } catch (e) { toast(e.message, 'error') } finally { showLoading(false) }
@@ -834,6 +840,7 @@ document.addEventListener('click', e => {
   qs('po-supplier').value = d.supplier || ''
   qs('po-nominal').value = d.nominal || ''
   qs('po-principle').value = d.principle || ''
+  qs('po-jenis').value = d.jenis || 'baru'
   _editPO = d.id
   qs('po-save-btn').innerHTML = '<i class="ti ti-pencil"></i>Update Rencana'
   qs('po-supplier').scrollIntoView({ behavior: 'smooth', block: 'center' })

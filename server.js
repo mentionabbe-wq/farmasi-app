@@ -37,8 +37,8 @@ app.get('/api/version', (req, res) => {
   let ppt = false
   try { require.resolve('pptxgenjs'); ppt = true } catch (_) {}
   res.json({
-    build: '2026-11-28',
-    fitur: { laporan_ppt: ppt, serah_terima_antar_ruangan: true, pendaftaran_tertutup: true, sesi_kedaluwarsa_hari: +process.env.SESSION_HARI || 14 },
+    build: '2026-12-07',
+    fitur: { laporan_ppt: ppt, serah_terima_antar_ruangan: true, pendaftaran_tertutup: true, keterangan_po: true, sesi_kedaluwarsa_hari: +process.env.SESSION_HARI || 14 },
     server_start: new Date(Date.now() - Math.round(process.uptime() * 1000)).toISOString()
   })
 })
