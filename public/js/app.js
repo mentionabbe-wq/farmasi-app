@@ -27,6 +27,10 @@ let _terimaItems = []
 let _terimaHarga = 0
 let _editTerima = null
 let _editPO = null, _editReal = null, _editPin = null, _editHut = null, _editPrb = null, _editIter = null
+
+// Keterangan PO (dipakai di Rencana & Realisasi Pembelian)
+const PO_JENIS_TEKS = { baru: 'PO Baru', ulang: 'PO Ulang', alih: 'Alih Distributor' }
+const PO_JENIS_BADGE = { baru: 'green', ulang: 'blue', alih: 'amber' }
 let _editMut = null, _editSo = null, _editAng = null
 let _currentUser = null
 let _perItems = [], _perData = [], _editPer = null
@@ -536,7 +540,7 @@ function renderRealisasiTable(data) {
     total += d.harga_total || 0
     return `<tr>
       <td>${d.tgl_po}${d.dibuat_oleh ? `<div style="font-size:11px;color:var(--tx3)">oleh ${d.dibuat_oleh}</div>` : ''}</td>
-      <td><span class="badge gray">${d.no_po}</span></td>
+      <td><span class="badge gray">${d.no_po}</span>${d.jenis ? `<div style="margin-top:3px"><span class="badge ${PO_JENIS_BADGE[d.jenis] || 'gray'}">${PO_JENIS_TEKS[d.jenis] || d.jenis}</span></div>` : ''}</td>
       <td>${d.supplier||'-'}${d.principle?`<div style="font-size:11px;color:var(--tx2)">${d.principle}</div>`:''}</td>
       <td>${d.anggaran?`<span class="badge gray">${d.anggaran}</span>`:'-'}</td>
       <td>${d.barang}</td>
@@ -558,6 +562,7 @@ qs('real-nopo').addEventListener('input', () => {
   if (match.supplier && !qs('real-supplier').value.trim()) qs('real-supplier').value = match.supplier
   if (match.principle && !qs('real-principle').value.trim()) qs('real-principle').value = match.principle
   if (match.anggaran && !qs('real-anggaran').value) qs('real-anggaran').value = match.anggaran
+  if (match.jenis) qs('real-jenis').value = match.jenis
 })
 
 qs('real-filter-nopo').addEventListener('input', () => renderRealisasiTable(_realData))
@@ -568,7 +573,7 @@ qs('real-save-btn').addEventListener('click', async () => {
   if (!barang) { toast('Nama barang wajib diisi', 'error'); return }
   showLoading(true)
   try {
-    const payload = { no_po, tgl_po: qs('real-tgl').value || today(), supplier: qs('real-supplier').value.trim(), principle: qs('real-principle').value.trim(), anggaran: qs('real-anggaran').value, barang, jumlah: qs('real-jumlah').value, harga_satuan: qs('real-harga').value }
+    const payload = { no_po, tgl_po: qs('real-tgl').value || today(), supplier: qs('real-supplier').value.trim(), principle: qs('real-principle').value.trim(), anggaran: qs('real-anggaran').value, jenis: qs('real-jenis').value, barang, jumlah: qs('real-jumlah').value, harga_satuan: qs('real-harga').value }
     if (_editReal) { await API.updateRealisasi(_editReal, payload); _editReal = null; qs('real-save-btn').innerHTML = '<i class="ti ti-device-floppy"></i>Simpan Realisasi' }
     else { await API.saveRealisasi(payload) }
     ;['real-barang', 'real-jumlah', 'real-harga', 'real-total'].forEach(id => qs(id).value = '')
@@ -585,6 +590,7 @@ document.addEventListener('click', e => {
   qs('real-supplier').value = d.supplier || ''
   qs('real-principle').value = d.principle || ''
   qs('real-anggaran').value = d.anggaran || ''
+  qs('real-jenis').value = d.jenis || 'baru'
   qs('real-barang').value = d.barang || ''
   qs('real-jumlah').value = d.jumlah || ''
   qs('real-harga').value = d.harga_satuan || ''
@@ -761,9 +767,6 @@ async function loadPO() {
   _poData = await API.getPO()
   renderPOTable(_poData)
 }
-
-const PO_JENIS_TEKS = { baru: 'PO Baru', ulang: 'PO Ulang', alih: 'Alih Distributor' }
-const PO_JENIS_BADGE = { baru: 'green', ulang: 'blue', alih: 'amber' }
 
 function renderPOTable(data) {
   const tbody = qs('po-tbody'), tfoot = qs('po-tfoot')
